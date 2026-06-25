@@ -1,13 +1,12 @@
 --[[
-    REALDREAMSSCRIPTS - Fling Script com Rayfield GUI
-    Ao encostar em um jogador, aplica força para lançá-lo
+    REALDREAMSSCRIPTS - Fling Script com Rayfield GUI (Corrigido)
+    Ao encostar em um jogador, aplica força no próprio corpo para lançar o alvo
 ]]
 
--- Carregar Rayfield (caso não tenha, baixe de https://github.com/shlexware/Rayfield)
 local Rayfield = loadstring(game:HttpGet('https://raw.githubusercontent.com/shlexware/Rayfield/main/source'))()
 
 -- Variáveis do Fling
-local flingForce = 5000
+local flingForce = 10000 -- Aumentado o padrão, já que colisões exigem mais força
 local flingEnabled = false
 local player = game.Players.LocalPlayer
 local character = player.Character or player.CharacterAdded:Wait()
@@ -55,8 +54,8 @@ local FlingToggle = ControlSection:CreateToggle({
 -- Slider para força
 local ForceSlider = ControlSection:CreateSlider({
     Name = "Força do Fling",
-    Range = {100, 20000},
-    Increment = 100,
+    Range = {1000, 50000}, -- Escala ajustada para colisões físicas reais
+    Increment = 500,
     Suffix = "Força",
     CurrentValue = flingForce,
     Flag = "FlingForce",
@@ -67,29 +66,32 @@ local ForceSlider = ControlSection:CreateSlider({
 
 -- Seção de informações
 local InfoSection = MainTab:CreateSection("Informações")
+local InfoLabel = InfoSection:CreateLabel("REALDREAMSSCRIPTS - Fling v1.1")
 
-local InfoLabel = InfoSection:CreateLabel("REALDREAMSSCRIPTS - Fling v1.0")
-
--- Função principal de fling
+-- Função principal de fling (Modificada para alterar a velocidade local)
 local function flingPlayer(target)
     if not flingEnabled or not target or not target.Character then return end
     
     local targetRoot = target.Character:FindFirstChild("HumanoidRootPart")
-    if not targetRoot then return end
+    if not targetRoot or not humanoidRootPart then return end
     
-    -- Calcula direção do fling (para longe)
+    -- Calcula a direção em direção ao alvo
     local direction = (targetRoot.Position - humanoidRootPart.Position).Unit
     
-    -- Aplica força usando BodyVelocity
-    local bodyVelocity = Instance.new("BodyVelocity")
-    bodyVelocity.Velocity = direction * flingForce
-    bodyVelocity.MaxForce = Vector3.new(1e5, 1e5, 1e5)
-    bodyVelocity.Parent = targetRoot
+    -- Guarda a velocidade antiga para restaurar depois
+    local oldVelocity = humanoidRootPart.AssemblyLinearVelocity
     
-    -- Remove após 0.5 segundos para não travar
-    game:GetService("Debris"):AddItem(bodyVelocity, 0.5)
+    -- Aplica velocidade massiva no SEU personagem em direção ao alvo
+    humanoidRootPart.AssemblyLinearVelocity = direction * flingForce
     
-    -- Efeito visual opcional
+    -- Restaura a velocidade normal após um milissegundo para evitar que você voe junto
+    task.delay(0.05, function()
+        if humanoidRootPart then
+            humanoidRootPart.AssemblyLinearVelocity = oldVelocity
+        end
+    end)
+    
+    -- Efeito visual original mantido
     local part = Instance.new("Part")
     part.Size = Vector3.new(1, 1, 1)
     part.Position = targetRoot.Position
@@ -112,12 +114,12 @@ local function onTouch(hit)
     end
 end
 
--- Conectar ao HumanoidRootPart do personagem local
+-- Conectar ao HumanoidRootPart atual
 if humanoidRootPart then
     humanoidRootPart.Touched:Connect(onTouch)
 end
 
--- Reconectar quando o personagem spawnar novamente
+-- Reconectar quando o personagem resetar/spawnar
 player.CharacterAdded:Connect(function(newChar)
     character = newChar
     humanoidRootPart = character:WaitForChild("HumanoidRootPart")
@@ -127,7 +129,7 @@ player.CharacterAdded:Connect(function(newChar)
     end
 end)
 
--- Notificação
+-- Notificação de sucesso
 Rayfield:Notify({
     Title = "REALDREAMSSCRIPTS",
     Content = "Fling carregado com sucesso!",
@@ -135,5 +137,5 @@ Rayfield:Notify({
     Image = 4483362458
 })
 
-print("[REALDREAMSSCRIPTS] Script carregado!")
+print("[REALDREAMSSCRIPTS] Script carregado com correções físicas!")
 
