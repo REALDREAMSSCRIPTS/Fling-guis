@@ -1,0 +1,139 @@
+--[[
+    REALDREAMSSCRIPTS - Fling Script com Rayfield GUI
+    Ao encostar em um jogador, aplica força para lançá-lo
+]]
+
+-- Carregar Rayfield (caso não tenha, baixe de https://github.com/shlexware/Rayfield)
+local Rayfield = loadstring(game:HttpGet('https://raw.githubusercontent.com/shlexware/Rayfield/main/source'))()
+
+-- Variáveis do Fling
+local flingForce = 5000
+local flingEnabled = false
+local player = game.Players.LocalPlayer
+local character = player.Character or player.CharacterAdded:Wait()
+local humanoidRootPart = character:WaitForChild("HumanoidRootPart")
+
+-- Criar GUI
+local Window = Rayfield:CreateWindow({
+    Name = "REALDREAMSSCRIPTS - Fling",
+    LoadingTitle = "Carregando...",
+    LoadingSubtitle = "by REALDREAMSSCRIPTS",
+    ConfigurationSaving = {
+        Enabled = true,
+        FolderName = "REALDREAMSSCRIPTS",
+        FileName = "FlingConfig"
+    },
+    Discord = {
+        Enabled = false,
+        Invite = "",
+        RememberJoins = true
+    },
+    KeySystem = false
+})
+
+-- Aba principal
+local MainTab = Window:CreateTab("Fling", 4483362458)
+
+-- Seção de controle
+local ControlSection = MainTab:CreateSection("Controle do Fling")
+
+-- Toggle para ativar/desativar
+local FlingToggle = ControlSection:CreateToggle({
+    Name = "Ativar Fling",
+    CurrentValue = false,
+    Flag = "FlingToggle",
+    Callback = function(Value)
+        flingEnabled = Value
+        if Value then
+            print("[REALDREAMSSCRIPTS] Fling ativado!")
+        else
+            print("[REALDREAMSSCRIPTS] Fling desativado!")
+        end
+    end
+})
+
+-- Slider para força
+local ForceSlider = ControlSection:CreateSlider({
+    Name = "Força do Fling",
+    Range = {100, 20000},
+    Increment = 100,
+    Suffix = "Força",
+    CurrentValue = flingForce,
+    Flag = "FlingForce",
+    Callback = function(Value)
+        flingForce = Value
+    end
+})
+
+-- Seção de informações
+local InfoSection = MainTab:CreateSection("Informações")
+
+local InfoLabel = InfoSection:CreateLabel("REALDREAMSSCRIPTS - Fling v1.0")
+
+-- Função principal de fling
+local function flingPlayer(target)
+    if not flingEnabled or not target or not target.Character then return end
+    
+    local targetRoot = target.Character:FindFirstChild("HumanoidRootPart")
+    if not targetRoot then return end
+    
+    -- Calcula direção do fling (para longe)
+    local direction = (targetRoot.Position - humanoidRootPart.Position).Unit
+    
+    -- Aplica força usando BodyVelocity
+    local bodyVelocity = Instance.new("BodyVelocity")
+    bodyVelocity.Velocity = direction * flingForce
+    bodyVelocity.MaxForce = Vector3.new(1e5, 1e5, 1e5)
+    bodyVelocity.Parent = targetRoot
+    
+    -- Remove após 0.5 segundos para não travar
+    game:GetService("Debris"):AddItem(bodyVelocity, 0.5)
+    
+    -- Efeito visual opcional
+    local part = Instance.new("Part")
+    part.Size = Vector3.new(1, 1, 1)
+    part.Position = targetRoot.Position
+    part.Anchored = true
+    part.CanCollide = false
+    part.Transparency = 0.5
+    part.BrickColor = BrickColor.new("Bright red")
+    part.Parent = workspace
+    
+    game:GetService("Debris"):AddItem(part, 0.3)
+end
+
+-- Detectar contato com outros jogadores
+local function onTouch(hit)
+    if not flingEnabled then return end
+    
+    local target = game.Players:GetPlayerFromCharacter(hit.Parent)
+    if target and target ~= player then
+        flingPlayer(target)
+    end
+end
+
+-- Conectar ao HumanoidRootPart do personagem local
+if humanoidRootPart then
+    humanoidRootPart.Touched:Connect(onTouch)
+end
+
+-- Reconectar quando o personagem spawnar novamente
+player.CharacterAdded:Connect(function(newChar)
+    character = newChar
+    humanoidRootPart = character:WaitForChild("HumanoidRootPart")
+    
+    if humanoidRootPart then
+        humanoidRootPart.Touched:Connect(onTouch)
+    end
+end)
+
+-- Notificação
+Rayfield:Notify({
+    Title = "REALDREAMSSCRIPTS",
+    Content = "Fling carregado com sucesso!",
+    Duration = 3,
+    Image = 4483362458
+})
+
+print("[REALDREAMSSCRIPTS] Script carregado!")
+
